@@ -3,7 +3,7 @@
     inputs.zen-browser.homeModules.twilight
   ];
 
-  # https://github.com/0xc000022070/zen-browser-flake/tree/efdd1e683da9412f515b9bd42c37861978c2fd3a
+  # https://github.com/0xc000022070/zen-browser-flake/
   programs.zen-browser = {
     enable = true;
     policies = {
@@ -93,6 +93,7 @@
         default = "google";
       };
 
+      # ~/.config/zen/default/customKeys.json
       keyboardShortcuts = [
         {
           id = "new_temporary_container_tab";
@@ -104,6 +105,14 @@
         {
           id = "key_quitApplication";
           disabled = true;
+        }
+        {
+          id = "zen-new-little-window";
+          key = "t";
+          modifiers = {
+            control = true;
+            alt = true;
+          };
         }
       ];
     };
