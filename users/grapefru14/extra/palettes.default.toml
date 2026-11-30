@@ -1,3 +1,5 @@
+# `upd-theme` to update the theme, `theme-test` to display an interactive display
+
 # Example palettes file, and the fallback if palettes.toml is missing or broken.
 # Copy it to palettes.toml and edit. Palettes cycle in file order, the first is what right-click resets to.
 #

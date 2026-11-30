@@ -1,26 +1,21 @@
-#!/usr/bin/env python3
-"""theme-gen: derive a colour scheme from ~/Pictures/currentBg.jpg and write config for each palette.
+"""themelib: colour maths, palette parsing and palette building for theme-gen.
 
 Lightness and chroma of every role are FIXED, the wallpaper only supplies the hue so colours can't come out pale or murky.
 Each palette then restyles groups of roles: how much chroma they get, how far their hue is
 turned away from the wallpaper's, how much tonal contrast they have, and how light they are.
 
 Palettes come from palettes.toml next to this script if it exists, otherwise palettes.default.toml.
-Templates are read from ../extra, output goes to ~/.local/state/theme/v<N>/.
 """
-import json
 import math
 import os
 import sys
 import tomllib
 from typing import NamedTuple
 
-from PIL import Image
-
-HERE = os.path.dirname(os.path.abspath(__file__))
+MAIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 STATE_DIR = os.path.expanduser("~/.local/state/theme")
-EXTRA_DIR = os.path.join(HERE, "..", "extra")
-TEMPLATES_DIR = os.path.join(HERE, "..", "extra", "templates")
+EXTRA_DIR = os.path.join(MAIN, "extra")
+TEMPLATES_DIR = os.path.join(MAIN, "extra", "templates")
 TEMPLATES = ("alacritty.toml", "niri.kdl", "yazi.toml")
 WALLPAPER = os.path.expanduser("~/Pictures/currentBg.jpg")
 PERSONAL_PALETTES = os.path.join(EXTRA_DIR, "palettes.toml")
@@ -87,6 +82,10 @@ class Palette(NamedTuple):
     lighten: float  # Theme.lighten
     styles: dict  # group -> Style, missing groups use Style()
 
+
+PALETTE_KEYS = ["bg", "bg2", "bg3", "fg", "muted1", "muted2", "accent",
+                "primary", "secondary", "tertiary",
+                "red", "orange", "yellow", "green", "cyan", "blue", "purple"]
 
 # ----------------------------------------------------------------------------
 
@@ -177,6 +176,17 @@ def analyse(pixels):
     return math.degrees(math.atan2(sy, sx)) % 360, sum(C * w for _, C, w in near) / tw
 
 
+def analyse_wallpaper(path=WALLPAPER):
+    """Load an image and return (hue, vividness). Pillow is imported lazily so the
+    rest of the library works without it."""
+    from PIL import Image
+
+    img = Image.open(path).convert("RGB")
+    img.thumbnail((96, 96))
+    getpx = getattr(img, "get_flattened_data", None) or img.getdata
+    return analyse(list(getpx()))
+
+
 def parse_palettes(path):
     with open(path, "rb") as f:
         data = tomllib.load(f).get("palette", [])
@@ -206,6 +216,7 @@ def load_palettes():
 
 
 def build(pal, hue, vivid):
+    """Turn a Palette plus the wallpaper's hue/vividness into a dict of role -> '#rrggbb'."""
 
     def style(group):
         return pal.styles.get(group, Style())
@@ -251,42 +262,8 @@ def build(pal, hue, vivid):
     return p
 
 
-PALETTE_KEYS = ["bg", "bg2", "bg3", "fg", "muted1", "muted2", "accent",
-                "primary", "secondary", "tertiary",
-                "red", "orange", "yellow", "green", "cyan", "blue", "purple"]
-
-
 def render(template, pal):
+    """Replace every {{role}} placeholder in a template with its colour."""
     for k, val in pal.items():
         template = template.replace("{{" + k + "}}", val)
     return template
-
-
-def main():
-    palettes = load_palettes()
-    img = Image.open(WALLPAPER).convert("RGB")
-    img.thumbnail((96, 96))
-    getpx = getattr(img, "get_flattened_data", None) or img.getdata
-    hue, vivid = analyse(list(getpx()))
-    index = []
-    for n, meta in palettes.items():
-        pal = build(meta, hue, vivid)
-        index.append({"name": meta.name, "button": pal[meta.button]})
-        out = os.path.join(STATE_DIR, f"v{n}")
-        os.makedirs(out, exist_ok=True)
-        with open(os.path.join(out, "palette.json"), "w") as f:
-            json.dump({"variant": n, "count": len(palettes), "name": meta.name,
-                       "button": pal[meta.button], "lighten": meta.lighten,
-                       **{k: pal[k] for k in PALETTE_KEYS}}, f, indent=2)
-        for name in TEMPLATES:
-            with open(os.path.join(TEMPLATES_DIR, name)) as f:
-                text = f.read()
-            with open(os.path.join(out, name), "w") as f:
-                f.write(render(text, pal))
-    with open(os.path.join(STATE_DIR, "palettes.json"), "w") as f:
-        json.dump({"palettes": index}, f, indent=2)
-    print(f"wallpaper hue {hue:.0f} deg, vividness {vivid:.3f}")
-
-
-if __name__ == "__main__":
-    main()
