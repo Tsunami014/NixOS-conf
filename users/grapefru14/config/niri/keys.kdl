@@ -36,8 +36,8 @@ binds {
 
     Mod+O { spawn "obs-scene-pick"; }
 
-    Mod+B repeat=false hotkey-overlay-title="Web browser" { spawn "zen"; }
-    Mod+Shift+B repeat=false hotkey-overlay-title="Private web browser" { spawn-sh "zen --private-window"; }
+    Mod+B repeat=false hotkey-overlay-title="Web browser" { spawn "zen-twilight"; }
+    Mod+Shift+B repeat=false hotkey-overlay-title="Private web browser" { spawn-sh "zen-twilight --private-window"; }
 
     Mod+V repeat=false hotkey-overlay-title="Clipboard history" { spawn "cliphist-fuzzel-img"; }
     Mod+Shift+P repeat=false hotkey-overlay-title="Colour picker" { spawn "wl-color-picker"; }

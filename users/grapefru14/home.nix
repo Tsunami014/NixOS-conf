@@ -85,7 +85,7 @@
     '')
     (pkgs.writeShellApplication {
       name = "printer-settings";
-      text = "zen --private-window http://localhost:631";
+      text = "zen-twilight --private-window http://localhost:631";
     })
     (pkgs.writeShellApplication {
       name = "obs-scene-pick";

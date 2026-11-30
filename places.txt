@@ -13,7 +13,6 @@
 /home/grapefru14/Study
 
 ## Config I don't want backed up with git
-/home/grapefru14/.zen/
 /home/grapefru14/.ssh/
 
 /home/grapefru14/.local/share/Steam/steamapps/common/
@@ -21,6 +20,7 @@
 /home/grapefru14/.local/share/GodSVG/
 /home/grapefru14/.config/aseprite/
 /home/grapefru14/.config/obs-studio/
+/home/grapefru14/.config/.zen/
 /home/grapefru14/.local/share/PrismLauncher/
 
 ~/.local/state/yazi/.dds
