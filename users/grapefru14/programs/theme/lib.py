@@ -21,20 +21,16 @@ WALLPAPER = os.path.expanduser("~/Pictures/currentBg.jpg")
 PERSONAL_PALETTES = os.path.join(EXTRA_DIR, "palettes.toml")
 DEFAULT_PALETTES = os.path.join(EXTRA_DIR, "palettes.default.toml")
 
-# ---------------------------------------------------------------- tuning knobs
-FALLBACK_HUE = 275.0      # used for grey wallpapers
-MAX_NUDGE = 9.0           # max degrees a role hue (red, green...) may rotate toward the wallpaper
-NUDGE_PULL = 0.30         # fraction of the gap to the wallpaper hue a role closes. Keep well under 0.5,
-                          # otherwise neighbouring roles (orange/yellow, cyan/blue) get dragged together
-BG_CHROMA = 1.0          # overall multiplier on how much wallpaper colour the backgrounds get
-                          # (0.7 = quieter, 1.3 = punchier)
-WARM_DAMP = 0.25          # how much neutral tint is removed at the muddiest hue (yellow-green).
-                          # Dark yellow/green tints can read as olive/brown sludge, blue/purple ones don't.
-BRIGHT_L = 0.035          # extra lightness for the "bright" ANSI colours
-BRIGHT_C = 1.05           # chroma multiplier for the bright ANSI colours
+# Some tweakables
+FALLBACK_HUE = 275.0  # used for grey wallpapers
+MAX_NUDGE = 9.0  # max degrees a role hue (red, green...) may rotate toward the wallpaper
+NUDGE_PULL = 0.30  # fraction of the gap to the wallpaper hue a role closes. Keep well under 0.5,
+                   # otherwise neighbouring roles (orange/yellow, cyan/blue) get dragged together
+BRIGHT_L_PER_LIGHTEN = 0.175  # bright ANSI colours get (lighten - 1) * this extra lightness
+                              # (lighten 1.2 -> 0.035)
+BRIGHT_C = 1.05   # chroma multiplier for the bright ANSI colours
 
-# role: (L, C, hue) -- based on Catppuccin Mocha
-# Lightness of the palest roles is eased down a little so yellow/green/cyan don't wash out.
+# role: (L, C, hue)
 HUES = {
     "red":    (0.745, 0.140, 8),
     "orange": (0.815, 0.115, 53),
@@ -45,7 +41,6 @@ HUES = {
     "purple": (0.787, 0.122, 305),
 }
 # role: (L, C); hue comes from the wallpaper. These are the base, PALETTES restyle them for the others.
-# Backgrounds carry a clear tint of the wallpaper but stay well short of "neon navy".
 NEUTRALS = {
     "bg":     (0.255, 0.019),
     "bg2":    (0.295, 0.026),
@@ -76,16 +71,43 @@ GROUP_OF = {"bg": SURFACE, "bg2": SURFACE, "bg3": SURFACE, "black": SURFACE,
             "fg": TEXT, "muted1": MUTED, "muted2": MUTED}
 
 
+# Palette-level knobs and their defaults. Each is expanded into per-group Styles by palette_styles().
+KNOBS = {
+    "tint":     1.0,   # chroma of surface/text/muted, i.e. how much wallpaper colour the neutrals get
+    "vibrance": 1.0,   # chroma of primary/secondary/tertiary (accents get half the effect)
+    "contrast": 1.0,   # tone of surfaces (accents get half the effect)
+    "light":    0.0,   # lightness shift of surfaces/muted, about -0.1 to 0.1
+    "glow":     0.0,   # lightness shift of accents/primary/secondary/tertiary
+    "drift":    0.0,   # hue degrees for neutrals: surface x1, text x2, muted x3
+    "spread":   0.0,   # hue degrees for tertiary
+    "pull":     1.0,   # how far accents lean towards the wallpaper hue
+    "damp":     0.25,  # neutral tint removed at the muddiest hue (yellow-green)
+}
+
+
 class Palette(NamedTuple):
     name: str
-    button: str  # Role the theme button is coloured with: "grey" or one of HUES
-    lighten: float  # Theme.lighten
-    styles: dict  # group -> Style, missing groups use Style()
+    button: str      # Role the theme button is coloured with: "grey" or one of HUES
+    lighten: float   # Theme.lighten, also sets the bright ANSI lightness
+    knobs: dict      # KNOBS name -> value (all present)
+    overrides: dict  # group -> {Style field: value}, applied on top of the knob-derived styles
 
 
-PALETTE_KEYS = ["bg", "bg2", "bg3", "fg", "muted1", "muted2", "accent",
-                "primary", "secondary", "tertiary",
-                "red", "orange", "yellow", "green", "cyan", "blue", "purple"]
+def palette_styles(pal):
+    """Expand a palette's knobs into one Style per group, then apply explicit overrides."""
+    k = pal.knobs
+    half = lambda x: 1.0 + (x - 1.0) * 0.5
+    base = {
+        SURFACE:   Style(chroma=k["tint"], hue=k["drift"], tone=k["contrast"], light=k["light"]),
+        TEXT:      Style(chroma=k["tint"], hue=k["drift"] * 2),
+        MUTED:     Style(chroma=k["tint"] * 1.15, hue=k["drift"] * 3, light=k["light"] * 0.8),
+        ACCENT:    Style(chroma=half(k["vibrance"]), tone=half(k["contrast"]),
+                         light=k["glow"], pull=k["pull"]),
+        PRIMARY:   Style(chroma=k["vibrance"], light=k["glow"]),
+        SECONDARY: Style(chroma=k["vibrance"], light=k["glow"]),
+        TERTIARY:  Style(chroma=k["vibrance"], hue=k["spread"], light=k["glow"]),
+    }
+    return {g: base[g]._replace(**pal.overrides.get(g, {})) for g in GROUPS}
 
 # ----------------------------------------------------------------------------
 
@@ -143,13 +165,13 @@ def arc(a, b):
     return (b - a + 180.0) % 360.0 - 180.0
 
 
-def hue_damp(h):
-    """1.0 for blue/purple (hue 280), falling to 1 - WARM_DAMP for yellow-green (hue 100).
+def hue_damp(h, damp):
+    """1.0 for blue/purple (hue 280), falling to 1 - damp for yellow-green (hue 100).
 
     Low-chroma dark tints look rich in blue/purple but turn into olive/brown mud around
     yellow-green, so neutrals get less of the wallpaper's tint there.
     """
-    return 1.0 - WARM_DAMP * (1.0 - math.cos(math.radians(h - 280.0))) / 2.0
+    return 1.0 - damp * (1.0 - math.cos(math.radians(h - 280.0))) / 2.0
 
 
 def analyse(pixels):
@@ -195,13 +217,20 @@ def parse_palettes(path):
     pals = []
     for d in data:
         name = d.get("name", "?")
-        extra = set(d) - {"name", "button", "lighten", *GROUPS}
+        extra = set(d) - {"name", "button", "lighten", *KNOBS, *GROUPS}
         if extra:
             raise ValueError(f"{name}: unknown key(s) {', '.join(sorted(extra))}")
-        if d.get("button", "grey") != "grey" and d["button"] not in HUES:
-            raise ValueError(f"{name}: unknown button role {d['button']!r}")
-        pals.append(Palette(d["name"], d.get("button", "grey"), d.get("lighten", 1.2),
-                            {g: Style(**d[g]) for g in GROUPS if g in d}))
+        button = d.get("button", "grey")
+        if button != "grey" and button not in HUES:
+            raise ValueError(f"{name}: unknown button role {button!r}")
+        overrides = {}
+        for g in GROUPS:
+            if g in d:
+                Style(**d[g])  # validates the field names
+                overrides[g] = dict(d[g])
+        pals.append(Palette(name, button, d.get("lighten", 1.2),
+                            {key: d.get(key, default) for key, default in KNOBS.items()},
+                            overrides))
     return {i: p for i, p in enumerate(pals, 1)}
 
 
@@ -217,23 +246,22 @@ def load_palettes():
 
 def build(pal, hue, vivid):
     """Turn a Palette plus the wallpaper's hue/vividness into a dict of role -> '#rrggbb'."""
-
-    def style(group):
-        return pal.styles.get(group, Style())
+    styles = palette_styles(pal)
+    style = styles.__getitem__
+    bright_l = max(pal.lighten - 1.0, 0.0) * BRIGHT_L_PER_LIGHTEN
 
     def tone(L, s):
         return 0.5 + (L - 0.5) * s.tone + s.light
 
     k = min(1.0, vivid / 0.12)
-    bg_tint = BG_CHROMA * (0.45 + 0.55 * k)  # How strongly backgrounds pick up the wallpaper hue
+    bg_tint = 0.45 + 0.55 * k  # How strongly backgrounds pick up the wallpaper hue
     fg_tint = 0.50 + 0.50 * k  # Text stays much closer to neutral
     p = {}
 
     def neutral(name, L, C, group, tint):
         s = style(group)
         h = hue + s.hue
-        # Damp on the hue the colour really ends up with, a palette may have turned it into mud territory
-        p[name] = lch_to_hex(tone(L, s), C * tint * hue_damp(h) * s.chroma, h)
+        p[name] = lch_to_hex(tone(L, s), C * tint * hue_damp(h, pal.knobs["damp"]) * s.chroma, h)
 
     for name, (L, C) in NEUTRALS.items():
         group = GROUP_OF[name]
@@ -246,7 +274,7 @@ def build(pal, hue, vivid):
         h2 = h + max(-reach, min(reach, NUDGE_PULL * s.pull * arc(h, hue))) + s.hue
         L, C = tone(L, s), C * s.chroma
         p[name] = lch_to_hex(L, C, h2)
-        p["br_" + name] = lch_to_hex(min(L + BRIGHT_L, 0.95), C * BRIGHT_C, h2)
+        p["br_" + name] = lch_to_hex(min(L + bright_l, 0.95), C * BRIGHT_C, h2)
 
     # Material-style roles: primary = the wallpaper's own colour, secondary = a calmer
     # version of it, tertiary = a contrasting accent round the hue wheel (its Style.hue).

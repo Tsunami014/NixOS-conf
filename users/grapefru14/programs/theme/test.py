@@ -8,12 +8,14 @@ import sys
 import termios
 import time
 import tty
+import math
 from dataclasses import dataclass
 
 from lib import (
-    DEFAULT_PALETTES, FALLBACK_HUE, HUES, PERSONAL_PALETTES,
+    DEFAULT_PALETTES, FALLBACK_HUE, HUES, KNOBS, PERSONAL_PALETTES, Palette,
     build,
-    parse_palettes
+    parse_palettes,
+    rgb_to_oklab
 )
 
 BLACK, WHITE = "#000000", "#ffffff"
@@ -26,6 +28,8 @@ MAX_VIVID = 0.30
 # ANSI slot -> role. "white" is shown as muted1 and bright white as br_fg; adjust to match your alacritty template.
 ANSI_NORMAL = ["black", "red", "green", "yellow", "blue", "purple", "cyan", "muted1"]
 ANSI_BRIGHT = ["br_black", "br_red", "br_green", "br_yellow", "br_blue", "br_purple", "br_cyan", "br_fg"]
+
+REFERENCE = Palette("Reference", "grey", 1.2, dict(KNOBS), {})
 
 # ------------------------------------------------------------------ colour helpers
 
@@ -47,6 +51,15 @@ def contrast(a, b):
     """WCAG contrast ratio between two hex colours."""
     la, lb = sorted((luminance(a), luminance(b)), reverse=True)
     return (la + 0.05) / (lb + 0.05)
+
+def ink(hexcol):
+    """Black or white, whichever reads better on this colour."""
+    return BLACK if contrast(hexcol, BLACK) > contrast(hexcol, WHITE) else WHITE
+
+
+def delta_e(a, b):
+    """Perceptual distance between two hex colours: OKLab distance x100. About 2 is the smallest visible difference."""
+    return 100 * math.dist(rgb_to_oklab(*rgb(a)), rgb_to_oklab(*rgb(b)))
 
 
 # ------------------------------------------------------------------ drawing primitives
@@ -148,12 +161,21 @@ def selected_palette(st):
     return build(st.palettes[st.current], st.hue, st.vivid)
 
 
+def grid_items(st):
+    """The palettes the grid shows: all of them, or with `focus` only the selected one and the reference."""
+    items = sorted(st.palettes.items())
+    if st.focus:
+        keep = {st.current, st.ref_number}
+        items = [(n, m) for n, m in items if n in keep]
+    return items
+
+
 def grid_lines(st, width, avail):
-    """Every palette at once, as full mock terminals. Picks the biggest mock terminal size for which every
+    """The palettes as full mock terminals. Picks the biggest mock terminal size for which every shown
     palette fits (using as many columns as the width allows); if even the smallest doesn't fit, it scrolls
     with the selection."""
     gap = 2
-    items = sorted(st.palettes.items())
+    items = grid_items(st)
     n = len(items)
 
     def layout(t):
@@ -167,7 +189,7 @@ def grid_lines(st, width, avail):
         tier = len(TIERS) - 1
         cols, rows, cell_h, w = layout(tier)
         shown = max(1, (avail - 1) // cell_h)
-        sel_row = sorted(st.palettes).index(st.current) // cols
+        sel_row = [num for num, _ in items].index(st.current) // cols
         first = 0 if sel_row < shown else sel_row - shown + 1
         notice = [[T(f"  window too small for all {n} palettes (need {rows * cell_h} rows, have {avail}): "
                      f"showing palette rows {first + 1}-{first + shown} of {rows}", WHITE, BLACK, True)]]
@@ -176,7 +198,7 @@ def grid_lines(st, width, avail):
         rows = min(rows, first + shown)
 
     def cell(num, meta):
-        label = f" {num} {meta.name} "
+        label = st.label(num)
         head = [T(label, BLACK, WHITE, True) if num == st.current else T(label, WHITE, BLACK, True)]
         try:
             body = mock_terminal(build(meta, st.hue, st.vivid), tier)
@@ -195,14 +217,23 @@ def grid_lines(st, width, avail):
     return out
 
 
-def swatch_block(p, roles, w=9):
-    top, bot = [T("  ")], [T("  ")]
+def reference_colours(st):
+    """The reference's built colours, or None while the reference is off."""
+    ref = st.reference_palette
+    return None if ref is None else build(ref, st.hue, st.vivid)
+
+
+def swatch_block(p, roles, ref=None, w=9):
+    """Swatches of `roles`. With `ref`, a second row paints the reference's colour with the difference on it."""
+    top, cmp_row, bot = [T("  ")], [T("  ")], [T("  ")]
     for r in roles:
         c = p[r]
-        ink = BLACK if contrast(c, BLACK) > contrast(c, WHITE) else WHITE
-        top += [T(c.center(w), ink, c), T(" ")]
+        top += [T(c.center(w), ink(c), c), T(" ")]
+        if ref is not None:
+            d = delta_e(c, ref[r])
+            cmp_row += [T(("=" if d < 0.05 else f"Δ{d:.1f}").center(w), ink(ref[r]), ref[r]), T(" ")]
         bot += [T(r.ljust(w)), T(" ")]
-    return [top, bot, []]
+    return [top] + ([cmp_row] if ref is not None else []) + [bot, []]
 
 
 def ansi_lines(p):
@@ -216,16 +247,23 @@ def ansi_lines(p):
         out.append(line)
     return out + [[]]
 
-
 def detail_lines(st, width, avail):
-    """The selected palette: swatches of every role, the ANSI 16 and one mock terminal."""
+    """The selected palette: swatches of every role and the ANSI 16.
+    With the reference on, each swatch gets the reference's colour and difference underneath.
+    (The full mock terminals are in the grid view.)"""
     p = selected_palette(st)
-    return ([[]] + swatch_block(p, ["bg", "bg2", "bg3", "black", "muted2", "muted1", "fg"])
-            + swatch_block(p, ACCENTS)
-            + swatch_block(p, [f"br_{a}" for a in ACCENTS])
-            + swatch_block(p, ["primary", "secondary", "tertiary", "grey"])
-            + ansi_lines(p)
-            + [[T("  ")] + line for line in mock_terminal(p, 0)])
+    ref = reference_colours(st)
+    if ref is None:
+        head = [[]]
+    else:
+        name = st.reference_palette.name or "(unnamed)"
+        head = [[T(f"  top: this palette   bottom: reference '{name}' with the difference "
+                   f"(OKLab x100, ~2 is barely visible, = is identical)")]]
+    return (head + swatch_block(p, ["bg", "bg2", "bg3", "black", "muted2", "muted1", "fg"], ref)
+            + swatch_block(p, ACCENTS, ref)
+            + swatch_block(p, [f"br_{a}" for a in ACCENTS], ref)
+            + swatch_block(p, ["primary", "secondary", "tertiary", "grey"], ref)
+            + ansi_lines(p))
 
 
 def grade(c):
@@ -255,7 +293,11 @@ VIEWS = (("grid", grid_lines), ("detail", detail_lines), ("contrast", contrast_l
 
 @dataclass
 class State:
-    palettes: dict
+    loaded: dict                      # palettes from the file
+    ref_on: bool = False              # reference shown, and compared against in the detail view
+    ref: "int | None" = None          # which loaded palette is the reference, None = blank (all defaults)
+    show_help: bool = True
+    focus: bool = False               # grid shows only the selected palette and the reference
     current: int = 1
     hue: float = FALLBACK_HUE
     vivid: float = DEFAULT_VIVID
@@ -263,6 +305,31 @@ class State:
     status: str = ""
     status_is_error: bool = False
     prompt: "str | None" = None       # text being typed after pressing g, None when not typing
+
+    @property
+    def reference_palette(self):
+        """The palette being compared against, or None while the reference is off."""
+        if not self.ref_on:
+            return None
+        return REFERENCE if self.ref is None else self.loaded[self.ref]
+
+    @property
+    def ref_number(self):
+        """The reference's number in `palettes`, or None while it's off."""
+        if not self.ref_on:
+            return None
+        return len(self.loaded) + 1 if self.ref is None else self.ref
+
+    @property
+    def palettes(self):
+        """What is shown: the file's palettes, plus the blank reference as the last number if it is the reference."""
+        if self.ref_on and self.ref is None:
+            return {**self.loaded, len(self.loaded) + 1: REFERENCE}
+        return self.loaded
+
+    def label(self, n):
+        tag = " (ref)" if self.ref is not None and n == self.ref_number else ""
+        return f" {n} {self.palettes[n].name}{tag} "
 
     def say(self, msg, error=False):
         self.status, self.status_is_error = " ".join(str(msg).split()), error
@@ -276,6 +343,22 @@ class State:
         if n in self.palettes:
             self.current = n
 
+    def toggle_reference(self):
+        self.ref_on = not self.ref_on
+        if self.current not in self.palettes:  # was on the blank reference, which just went away
+            self.current = 1
+        self.say(f"reference {'shown' if self.ref_on else 'hidden'}")
+
+    @property
+    def next_ref(self):
+        return self.current if self.current in self.loaded and self.ref != self.current else None
+
+    def set_reference(self, n):
+        """Make palette `n` of the file the reference, or the blank one if n is None. Turns the reference on."""
+        self.ref, self.ref_on = n, True
+        self.say("reference set to " + ("the blank palette (all defaults)" if n is None
+                                        else repr(self.loaded[n].name or f"palette {n}")))
+
     def reload_palettes(self, path):
         """Swap in the palettes from `path`, or change nothing at all (apart from the status line) if that fails."""
         name = os.path.basename(path)
@@ -285,8 +368,12 @@ class State:
             self.say(f"ignored {name}, previous palettes kept: {type(e).__name__}: {e}", True)
             return False
         old_name = self.palettes[self.current].name
-        self.palettes = new
-        self.current = next((n for n, m in new.items() if m.name == old_name), min(self.current, len(new)))
+        old_ref = None if self.ref is None else self.loaded[self.ref].name
+        self.loaded = new
+        # follow the reference by name; if it was renamed or removed it falls back to the blank one
+        self.ref = None if old_ref is None else next((n for n, m in new.items() if m.name == old_ref), None)
+        shown = self.palettes
+        self.current = next((n for n, m in shown.items() if m.name == old_name), min(self.current, len(shown)))
         self.say(f"reloaded {name} ({len(new)} palettes) at {time.strftime('%H:%M:%S')}")
         return True
 
@@ -365,6 +452,17 @@ def handle_key(st, key):
         st.randomize()
     elif key == "tab":
         st.view = (st.view + 1) % len(VIEWS)
+    elif key == "backtab":
+        st.view = (st.view - 1) % len(VIEWS)
+    elif key == "f":
+        st.focus = not st.focus
+        st.say("grid: " + ("only the selected palette and the reference" if st.focus else "all palettes"))
+    elif key == "d":
+        st.toggle_reference()
+    elif key == "s":
+        st.set_reference(st.next_ref)
+    elif key == "?":
+        st.show_help = not st.show_help
     else:
         return False
     return True
@@ -394,17 +492,30 @@ def chrome_lines(st, width):
     """Header: palette tabs (not in the grid, where every palette is labelled anyway), the hue/vividness
     sliders, the key help and the status line."""
     lines = []
-    if VIEWS[st.view][0] != "grid":
-        tabs = [T("  ")]
-        for n, meta in sorted(st.palettes.items()):
-            label = f" {n} {meta.name} "
-            tabs += [T(label, BLACK, WHITE, True) if n == st.current else T(label), T(" ")]
-        lines.append(tabs)
+
+    tabs = [T("  ")]
+    for n in sorted(st.palettes):
+        label = st.label(n)
+        tabs += [T(label, BLACK, WHITE, True) if n == st.current else T(label), T(" ")]
+    lines.append(tabs)
+
     lines.append([T(f"  hue {st.hue:g}°".ljust(12) + " " + slider(st.hue, 360.0, 24)
                     + f"   vividness {st.vivid:.3f} " + slider(st.vivid, MAX_VIVID, 16))])
-    help_items = ["←→ palette", "↑↓ hue ±10", "PgUp/PgDn hue ±45", "- = vividness", "g type values",
-                  "r random", f"tab view ({VIEWS[st.view][0]})", "q quit"]
-    lines += [[T("  " + h)] for h in wrap_items(help_items, width)]
+    if st.show_help:
+        if not st.ref_on:
+            ref = "off"
+        else:
+            ref = "blank" if st.ref is None else st.loaded[st.ref].name or f"#{st.ref}"
+        help_items = [
+            "←→ palette", "↑↓ hue ±10", "PgUp/PgDn hue ±45", "- = vividness", "g type values",
+            "r random", f"tab view ({VIEWS[st.view][0]})"
+            ] + ([f"f grid ({'selected' if st.focus else 'all'})"] if VIEWS[st.view][0] == "grid" else []) + [
+            f"d reference ({ref})", f"s reference = {'blank' if st.next_ref is None else 'selected'}",
+            "? hide help", "q quit"
+        ]
+        lines += [[T("  " + h)] for h in wrap_items(help_items, width)]
+    else:
+        lines.append([T("  ? help   q quit")])
     if st.prompt is not None:
         lines.append([T(f"  hue [vividness] > {st.prompt}_", WHITE, BLACK, True),
                       T("      (enter = apply, esc = cancel)")])
@@ -437,7 +548,7 @@ def draw(st, size):
 _KEY_RE = re.compile(rb"\x1b\[[0-9;]*[A-Za-z~]|\x1bO.|.", re.S)
 _NAMED = {b"\x1b[A": "up", b"\x1b[B": "down", b"\x1b[C": "right", b"\x1b[D": "left",
           b"\x1bOA": "up", b"\x1bOB": "down", b"\x1bOC": "right", b"\x1bOD": "left",
-          b"\x1b[5~": "pgup", b"\x1b[6~": "pgdn", b"\x1b": "esc", b"\t": "tab",
+          b"\x1b[5~": "pgup", b"\x1b[6~": "pgdn", b"\x1b[Z": "backtab", b"\x1b": "esc", b"\t": "tab",
           b"\r": "enter", b"\n": "enter", b"\x7f": "backspace", b"\x08": "backspace"}
 
 
@@ -464,6 +575,7 @@ def main():
     ap = argparse.ArgumentParser(description="Interactive palette previewer.")
     ap.add_argument("--hue", type=float, default=FALLBACK_HUE, help=f"starting hue in degrees (default {FALLBACK_HUE:g})")
     ap.add_argument("--vivid", type=float, default=DEFAULT_VIVID, help=f"starting vividness (default {DEFAULT_VIVID})")
+    ap.add_argument("--reference", action="store_true", help="start with the Reference (all defaults) palette shown")
     args = ap.parse_args()
 
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
@@ -476,7 +588,7 @@ def main():
     except Exception as e:
         sys.exit(f"theme-test: {source}: {type(e).__name__}: {e}")
 
-    st = State(palettes=palettes, hue=hue, vivid=vivid)
+    st = State(loaded=palettes, ref_on=args.reference, hue=hue, vivid=vivid)
     st.say(f"watching {os.path.basename(source)}")
 
     applied = seen = file_sig(source)

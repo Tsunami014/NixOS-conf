@@ -3,19 +3,26 @@
 # Example palettes file, and the fallback if palettes.toml is missing or broken.
 # Copy it to palettes.toml and edit. Palettes cycle in file order, the first is what right-click resets to.
 #
-# name / button / lighten are per palette. button is "grey" or red, orange, yellow, green, cyan, blue, purple.
-# Every other key is a group of roles, any of: surface, text, muted, accent, primary, secondary, tertiary
-# Each takes any of these, left out ones do nothing:
-#   chroma  multiplier on colourfulness                     (1)
-#   hue     degrees added to the hue                        (0)
-#   tone    contrast around mid-grey, >1 more, <1 less      (1)
-#   light   added to lightness, about -0.1 to 0.1           (0)
-#   pull    accent only, how far they lean to the wallpaper (1)
+# name      Name of the theme
+# button    Colour of the button - grey, red, orange, yellow, green, cyan, blue, or purple
+# lighten   Amount to lighten lighter things by. Also sets how much brighter the bright ANSI colours are.
+#
+# Knobs (all optional, default in brackets):
+#   tint      how much wallpaper colour surfaces/text/muted get          (1)
+#   vibrance  colourfulness of primary/secondary/tertiary, accents less  (1)
+#   contrast  tonal contrast, >1 more, <1 less                           (1)
+#   light     lightness of surfaces/muted, about -0.1 to 0.1             (0)
+#   glow      lightness of accents/primary/secondary/tertiary            (0)
+#   drift     hue degrees for neutrals (surface x1, text x2, muted x3)   (0)
+#   spread    hue degrees for tertiary                                   (0)
+#   pull      how far accents lean to the wallpaper hue                  (1)
+#   damp      tint removed at the muddiest hue (yellow-green)            (0.25)
+#
+# Overrides (optional): surface, text, muted, accent, primary, secondary, tertiary
+# Each is a table of chroma / hue / tone / light / pull that replaces what the knobs
+# produced for that group. Only the fields you give are replaced.
+#   e.g. tertiary = { chroma = 0.9 }
 
 [[palette]]
-name    = "Example"
-button  = "grey"
-lighten = 1.2
-surface = { chroma = 1.5, light = 0.02 }
-muted   = { chroma = 2, hue = 40 }
-accent  = { chroma = 1.2, tone = 1.05, pull = 1.5 }
+name     = "Example"
+button   = "grey"
