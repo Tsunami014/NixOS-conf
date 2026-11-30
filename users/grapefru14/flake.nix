@@ -17,6 +17,7 @@
       url = "github:imiric/qml-niri/v0.3.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.quickshell.follows = "quickshell";
+      inputs.treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";
     };
 
     firefox-addons = {
@@ -39,7 +40,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    slick.url = "github:3kh0/slick";
+    slick = {
+      url = "github:3kh0/slick";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = { nixpkgs, nixpkgs-master, nixpkgs-unstable, home-manager, ... } @ inputs:
