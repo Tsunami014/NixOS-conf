@@ -5,6 +5,9 @@ quickshell -c bar -n &
 
 sleep 0.5
 
+weather-daemon &
+theme-daemon &
+
 awww-daemon &
 mako &
 
@@ -14,7 +17,6 @@ mako &
 
 wl-paste --watch cliphist store &
 
-weather-daemon &
 ollama serve &
 
 kando >/tmp/kando.log 2>&1 &

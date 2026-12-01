@@ -1,22 +1,24 @@
-"""themelib: colour maths, palette parsing and palette building for theme-gen.
+"""lib: colour maths, palette parsing and palette building for theme-gen.
 
 Lightness and chroma of every role are FIXED, the wallpaper only supplies the hue so colours can't come out pale or murky.
 Each palette then restyles groups of roles: how much chroma they get, how far their hue is
 turned away from the wallpaper's, how much tonal contrast they have, and how light they are.
 
-Palettes come from palettes.toml next to this script if it exists, otherwise palettes.default.toml.
+Palettes come from extra/palettes.toml if it exists, otherwise extra/palettes.default.toml.
 """
 import math
 import os
+import re
 import sys
 import tomllib
 from typing import NamedTuple
 
-MAIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+MAIN = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 STATE_DIR = os.path.expanduser("~/.local/state/theme")
+ACTIVE_DIR = os.path.join(STATE_DIR, "current")
 EXTRA_DIR = os.path.join(MAIN, "extra")
 TEMPLATES_DIR = os.path.join(MAIN, "extra", "templates")
-TEMPLATES = ("alacritty.toml", "niri.kdl", "yazi.toml")
+TEMPLATES = ("alacritty.toml", "niri.kdl", "yazi.toml", "obs.css")
 WALLPAPER = os.path.expanduser("~/Pictures/currentBg.jpg")
 PERSONAL_PALETTES = os.path.join(EXTRA_DIR, "palettes.toml")
 DEFAULT_PALETTES = os.path.join(EXTRA_DIR, "palettes.default.toml")
@@ -50,6 +52,13 @@ NEUTRALS = {
     "muted1": (0.735, 0.037),
     "fg":     (0.855, 0.030),
 }
+
+# Every role build() returns, in the order they are written to palette.json
+PALETTE_KEYS = (*NEUTRALS, "br_fg", *HUES, *("br_" + h for h in HUES),
+                "primary", "secondary", "tertiary", "accent", "br_black", "grey")
+
+HEX = re.compile(r"#[0-9a-fA-F]{6}")  # a literal colour, allowed in a palette's background list
+DEFAULT_BACKGROUND = ("orange", "green", "cyan", "blue", "purple")  # gradient stops when a palette sets none
 
 
 class Style(NamedTuple):
@@ -91,6 +100,7 @@ class Palette(NamedTuple):
     lighten: float   # Theme.lighten, also sets the bright ANSI lightness
     knobs: dict      # KNOBS name -> value (all present)
     overrides: dict  # group -> {Style field: value}, applied on top of the knob-derived styles
+    background: tuple = DEFAULT_BACKGROUND  # Roles (any of PALETTE_KEYS, or literal #rrggbb) making up the OBS background gradient, in order
 
 
 def palette_styles(pal):
@@ -209,6 +219,13 @@ def analyse_wallpaper(path=WALLPAPER):
     return analyse(list(getpx()))
 
 
+def _number(where, key, v):
+    """A finite int/float as a float. Anything else would only blow up later, inside build()."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        raise ValueError(f"{where}: {key} must be a number, got {v!r}")
+    return float(v)
+
+
 def parse_palettes(path):
     with open(path, "rb") as f:
         data = tomllib.load(f).get("palette", [])
@@ -217,20 +234,28 @@ def parse_palettes(path):
     pals = []
     for d in data:
         name = d.get("name", "?")
-        extra = set(d) - {"name", "button", "lighten", *KNOBS, *GROUPS}
+        extra = set(d) - {"name", "button", "lighten", "background", *KNOBS, *GROUPS}
         if extra:
             raise ValueError(f"{name}: unknown key(s) {', '.join(sorted(extra))}")
         button = d.get("button", "grey")
         if button != "grey" and button not in HUES:
             raise ValueError(f"{name}: unknown button role {button!r}")
+        background = d.get("background", DEFAULT_BACKGROUND)
+        if (not isinstance(background, (list, tuple)) or len(background) < 2
+                or any(not isinstance(r, str) or not (r in PALETTE_KEYS or HEX.fullmatch(r)) for r in background)):
+            raise ValueError(f"{name}: background must be a list of at least 2 colour roles or #rrggbb values, got {background!r}")
         overrides = {}
         for g in GROUPS:
             if g in d:
-                Style(**d[g])  # validates the field names
-                overrides[g] = dict(d[g])
-        pals.append(Palette(name, button, d.get("lighten", 1.2),
-                            {key: d.get(key, default) for key, default in KNOBS.items()},
-                            overrides))
+                if not isinstance(d[g], dict):
+                    raise ValueError(f"{name}: {g} must be a table")
+                bad = set(d[g]) - set(Style._fields)
+                if bad:
+                    raise ValueError(f"{name}: unknown key(s) in {g}: {', '.join(sorted(bad))}")
+                overrides[g] = {f: _number(name, f"{g}.{f}", v) for f, v in d[g].items()}
+        pals.append(Palette(name, button, _number(name, "lighten", d.get("lighten", 1.2)),
+                            {key: _number(name, key, d.get(key, default)) for key, default in KNOBS.items()},
+                            overrides, tuple(background)))
     return {i: p for i, p in enumerate(pals, 1)}
 
 
@@ -290,8 +315,16 @@ def build(pal, hue, vivid):
     return p
 
 
+def background_stops(meta, colours):
+    """The hex colours of a palette's background gradient, in order."""
+    return [colours.get(r, r) for r in meta.background]  # anything not a role is a literal #rrggbb
+
+
 def render(template, pal):
     """Replace every {{role}} placeholder in a template with its colour."""
-    for k, val in pal.items():
-        template = template.replace("{{" + k + "}}", val)
-    return template
+    def sub(m):
+        if m.group(1) in pal:
+            return pal[m.group(1)]
+        print(f"theme-gen: unknown placeholder {m.group(0)} left as is", file=sys.stderr)
+        return m.group(0)
+    return re.sub(r"\{\{(\w+)\}\}", sub, template)

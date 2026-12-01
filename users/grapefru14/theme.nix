@@ -1,11 +1,20 @@
 { config, pkgs, ... }:
 let
   state = "${config.home.homeDirectory}/.local/state/theme";
-  python = pkgs.python3.withPackages (ps: [ ps.pillow ]);
+  python = pkgs.python3.withPackages (ps: [ ps.pillow ps.websockets ]);
+
+  theme-test = pkgs.writeShellApplication {
+    name = "theme-test";
+    text = "${python}/bin/python ${pth}/test.py";
+  };
+  theme-daemon = pkgs.writeShellApplication {
+    name = "theme-daemon";
+    text = ''${python}/bin/python ${pth}/themed.py "$@"'';
+  };
 
   upd-theme-variant = pkgs.writeShellApplication {
     name = "upd-theme-variant";
-    runtimeInputs = [ pkgs.coreutils ];
+    runtimeInputs = [ pkgs.coreutils theme-daemon ];
     text = ''
       n="''${1:?palette number}"
       mkdir -p ${state}/current
@@ -13,6 +22,7 @@ let
         cat "$f" > "${state}/current/$(basename "$f")"
       done
       echo "$n" > ${state}/variant
+      theme-daemon pub theme changed
     '';
   };
 
@@ -22,14 +32,13 @@ let
     name = "upd-theme";
     runtimeInputs = [ pkgs.coreutils upd-theme-variant ];
     text = ''
-      ${python}/bin/python ${pth}/upd.py
+      ${python}/bin/python ${pth}/upd.py --no-daemon-pub
       upd-theme-variant "$(cat ${state}/variant 2>/dev/null || echo 1)"
     '';
   };
-  theme-test = pkgs.writeShellApplication {
-    name = "theme-test";
-    text = "${python}/bin/python ${pth}/test.py";
-  };
 in {
-  home.packages = [ upd-theme upd-theme-variant theme-test ];
+  home.packages = [
+    upd-theme upd-theme-variant
+    theme-test theme-daemon
+  ];
 }
