@@ -16,12 +16,14 @@
 /home/grapefru14/.ssh/
 
 /home/grapefru14/.local/share/Steam/steamapps/common/
+/home/grapefru14/.local/share/PrismLauncher/
 /home/grapefru14/.local/share/grayjay/
 /home/grapefru14/.local/share/GodSVG/
-/home/grapefru14/.config/aseprite/
+
 /home/grapefru14/.config/obs-studio/
+/home/grapefru14/.config/aseprite/
 /home/grapefru14/.config/.zen/
-/home/grapefru14/.local/share/PrismLauncher/
+/home/grapefru14/.config/btop/
 
 ~/.local/state/yazi/.dds
 

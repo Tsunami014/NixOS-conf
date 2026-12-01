@@ -26,7 +26,7 @@ binds {
     Mod+T repeat=false hotkey-overlay-title="Temp place" { spawn-sh "$TermSpawn bash -ic mktmpplace"; }
     Mod+P repeat=false hotkey-overlay-title="Python IDLE" { spawn-sh "$TermSpawn bash -ic 'py'"; }
 
-    Mod+H repeat=false hotkey-overlay-title="Htop" { spawn-sh "$TermSpawn htop"; }
+    Mod+H repeat=false hotkey-overlay-title="Btop" { spawn-sh "$TermSpawn btop"; }
     Mod+J repeat=false hotkey-overlay-title="Japanese" { spawn-sh "$TermSpawn jap"; }
     Mod+S repeat=false hotkey-overlay-title="Slick" { spawn "slick"; }
     Mod+Shift+S repeat=false hotkey-overlay-title="SSH" { spawn-sh "$TermSpawn ssh tsunami@192.168.1.129"; }

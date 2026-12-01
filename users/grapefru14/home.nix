@@ -54,6 +54,7 @@
     (pkgs.callPackage ./pkgs/wvkbd.nix {})
     (pkgs.callPackage ./pkgs/grayjay.nix {})
     (pkgs.callPackage ./pkgs/flameshot.nix {})
+    (pkgs.callPackage ./pkgs/btop.nix {})
     (pkgs.callPackage ./pkgs/slick.nix {
       slick = inputs.slick.packages.${stdenv.hostPlatform.system}.slick;
     })
