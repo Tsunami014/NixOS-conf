@@ -210,9 +210,10 @@ anims rand
     package = unstable-pkgs.ollama;
     environmentVariables = {
       OLLAMA_CONTEXT_LENGTH = "32768";
+      OLLAMA_KV_CACHE_TYPE = "q8_0";
       OLLAMA_FLASH_ATTENTION = "1";
       OLLAMA_NUM_PARALLEL = "1";
-      OLLAMA_KEEP_ALIVE = "-1";
+      OLLAMA_KEEP_ALIVE = "3h";
       LLAMA_ARG_THREADS = "8";
       LLAMA_ARG_THREADS_BATCH = "8";
     };
