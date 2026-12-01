@@ -2,6 +2,7 @@
   "$schema": "https://opencode.ai/config.json",
   "default_agent": "chat",
   "experimental": { "todo": true },
+  "compaction": { "auto": true, "background": false, "keep": { "tokens": 8000 } },
   "providers": {
     "ollama": { "settings": { "headerTimeout": false, "chunkTimeout": false } }
   },
