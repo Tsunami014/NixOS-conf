@@ -6,9 +6,11 @@ let
   modId = "nix-user-scripts";
   modDir = "${sineDir}/${modId}";
 
-  # Everything here ends up in one Sine mod.
+  # Everything here ends up in one Sine mod
+  # Ctrl+Shift+J to see the logs for mods
   userScripts = [
     ./independent-windows.uc.js
+    ./zen-little-launch.uc.js
   ];
 
   scripts = builtins.listToAttrs (map (src: {
@@ -163,6 +165,12 @@ in {
       ];
     };
   };
+
+  home.packages = [
+    (pkgs.writeShellScriptBin "zen" ''
+      exec ${lib.getExe config.programs.zen-browser.package} "$@"
+    '')
+  ];
 
   xdg.mimeApps =
     let
