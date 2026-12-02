@@ -15,7 +15,7 @@
     (import ./base.nix { full = true; })
 
     ./pkgs/yazi/yaz.nix
-    ./pkgs/browser.nix
+    ./pkgs/browser/zen.nix
     ./pkgs/wlogout.nix
   ];
 
