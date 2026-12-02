@@ -11,6 +11,7 @@ let
   userScripts = [
     ./independent-windows.uc.js
     ./zen-little-launch.uc.js
+    ./leader.uc.js
   ];
 
   scripts = builtins.listToAttrs (map (src: {
@@ -143,16 +144,34 @@ in {
 
       # ~/.config/zen/default/customKeys.json
       keyboardShortcuts = [
+        # Since we have the leader key stuff, disable things that would get in the way of other stuff
+        { id = "key_quitApplication"; disabled = true; }
+        { id = "zen-toggle-pin-tab"; disabled = true; }
+        { id = "zen-close-all-unpinned-tabs"; disabled = true; }
+        { id = "zen-glance-expand"; disabled = true; }
+        { id = "zen-copy-url"; disabled = true; }
+        { id = "zen-copy-url-markdown"; disabled = true; }
+        { id = "zen-split-view-grid"; disabled = true; }
+        { id = "zen-split-view-vertical"; disabled = true; }
+        { id = "zen-split-view-horizontal"; disabled = true; }
+        { id = "zen-split-view-unsplit"; disabled = true; }
+        { id = "zen-new-empty-split-view"; disabled = true; }
+        { id = "zen-compact-mode-toggle"; disabled = true; }
+        { id = "zen-compact-mode-show-sidebar"; disabled = true; }
+        { id = "zen-library-toggle"; disabled = true; }
+        {
+          id = "key_savePage";
+          key = "s";
+          modifiers = {
+            control = true;
+          };
+        }
         {
           id = "new_temporary_container_tab";
           key = "t";
           modifiers = {
             alt = true;
           };
-        }
-        {
-          id = "key_quitApplication";
-          disabled = true;
         }
         {
           id = "zen-new-little-window";

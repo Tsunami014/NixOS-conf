@@ -1,9 +1,3 @@
-// ==UserScript==
-// @name        Independent Windows
-// @description Every window starts with a preset space, compact mode state and closed folders
-// @include     main
-// ==/UserScript==
-
 (() => {
   const P = "independent-windows.";
   const CONFIG = {
