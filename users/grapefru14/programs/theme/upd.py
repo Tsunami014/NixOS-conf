@@ -41,7 +41,7 @@ def main():
         os.makedirs(out, exist_ok=True)
         write_atomic(os.path.join(out, "palette.json"), json.dumps(
             {"variant": n, "count": len(palettes), "name": meta.name,
-             "button": pal[meta.button], "background": bg, "lighten": meta.lighten,
+             "layout": meta.layout, "button": pal[meta.button], "background": bg, "lighten": meta.lighten,
              **{k: pal[k] for k in PALETTE_KEYS}}, indent=2))
         for name in TEMPLATES:
             with open(os.path.join(TEMPLATES_DIR, name)) as f:

@@ -4,6 +4,7 @@
 # Copy it to palettes.toml and edit. Palettes cycle in file order, the first is what right-click resets to.
 #
 # name      Name of the theme
+# layout    The quickshell bar layout to use (string)
 # button    Colour of the button - grey, red, orange, yellow, green, cyan, blue, or purple
 # background A list of colours (or hex values, or br_colour for bright) for the background/list
 # lighten   Amount to lighten lighter things by. Also sets how much brighter the bright ANSI colours are.
