@@ -167,6 +167,14 @@ in {
           };
         }
         {
+          id = "key_viewSource";
+          key = "u";
+          modifiers = {
+            control = true;
+            shift = true;
+          };
+        }
+        {
           id = "new_temporary_container_tab";
           key = "t";
           modifiers = {

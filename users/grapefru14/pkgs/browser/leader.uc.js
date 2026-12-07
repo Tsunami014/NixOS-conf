@@ -582,6 +582,7 @@
       I: A("Page info", () => first(() => BrowserCommands.pageInfo(), () => cmd("View:PageInfo"))),
       p: A("Element picker", () => devtool("inspector", { picker: true })),
       s: A("Storage", () => devtool("storage")),
+      S: A("View page source", () => first(() => BrowserCommands.viewSource(gBrowser.selectedBrowser), () => cmd("View:PageSource"))),
       n: A("Network", () => devtool("netmonitor")),
     }),
 
