@@ -42,6 +42,7 @@
     # Various apps
     obs-cmd # Actual OBS can be lazily loaded
     gnome-calculator
+    vlc
     krita
     arduino-ide
     pdfarranger
@@ -202,6 +203,16 @@ anims rand
       "image/webp" = "imv.desktop";
       "image/bmp"  = "imv.desktop";
       "image/tiff" = "imv.desktop";
+      "video/mp4"        = "vlc.desktop";
+      "video/x-matroska" = "vlc.desktop";
+      "video/webm"       = "vlc.desktop";
+      "video/x-msvideo"  = "vlc.desktop";
+      "video/quicktime"  = "vlc.desktop";
+      "audio/mpeg"       = "vlc.desktop";
+      "audio/flac"       = "vlc.desktop";
+      "audio/ogg"        = "vlc.desktop";
+      "audio/opus"       = "vlc.desktop";
+      "application/xspf+xml" = "vlc.desktop";
     };
   };
 

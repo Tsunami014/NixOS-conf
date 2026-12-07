@@ -57,6 +57,18 @@ in {
           run = ''piper -- chafa --format=symbols --colors=full --animate=off --polite=on --size "$w"x"$h" "$1"'';
         }
       ];
+      opener = {
+        image = [
+          { run = "= gimp %s"; desc = "Open in gimp"; orphan = true; }
+        ];
+        video = [
+          { run = ", kdePackages.kdenlive -- kdenlive %s"; desc = "Open in kdenlive"; orphan = true; }
+        ];
+      };
+      open.prepend_rules = [
+        { mime = "image/*"; use = [ "open" "image" "reveal" ]; }
+        { mime = "video/*"; use = [ "play" "video" "reveal" ]; }
+      ];
     };
     keymap = lib.importTOML ./keymap.toml;
     initLua = builtins.readFile ./init.lua;

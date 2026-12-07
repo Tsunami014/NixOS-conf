@@ -48,16 +48,21 @@ in {
       text = ''nom-shell -p "$@"'';
     })
     (pkgs.writeShellApplication {
-      name = "++";
-      text = ''nix-shell --log-format bar-with-logs -p "$@"'';
-    })
-    (pkgs.writeShellApplication {
       name = "=";
       text = ''nom-shell -p "$1" --run "$*"'';
     })
     (pkgs.writeShellApplication {
-      name = "==";
-      text = ''nix-shell --log-format bar-with-logs -p "$1" --run "$*"'';
+      name = ",";
+      text = ''
+        packages=()
+        while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do
+          packages+=("$1")
+          shift
+        done
+        if [ "$#" -gt 0 ]; then shift; fi # drop the "--"
+
+        nom-shell -p "''${packages[@]}" --run "$(printf '%q ' "$@")"
+      '';
     })
 
     (pkgs.writeShellApplication {
