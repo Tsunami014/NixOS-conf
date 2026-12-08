@@ -44,6 +44,11 @@
       url = "github:3kh0/slick";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    grayjay-src = {
+      url = "tarball+https://updater.grayjay.app/Apps/Grayjay.Desktop/Grayjay.Desktop-linux-x64.zip";
+      flake = false;
+    };
   };
 
   outputs = { nixpkgs, nixpkgs-master, nixpkgs-unstable, home-manager, ... } @ inputs:

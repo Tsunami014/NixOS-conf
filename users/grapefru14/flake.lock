@@ -40,6 +40,19 @@
         "type": "github"
       }
     },
+    "grayjay-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796322801,
+        "narHash": "sha256-uuUprS9uTJTt4zMZHO0Xu4e2/m3cOBrAeq2kvPySkdY=",
+        "type": "tarball",
+        "url": "https://updater.grayjay.app/Apps/Grayjay.Desktop/Grayjay.Desktop-linux-x64.zip"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://updater.grayjay.app/Apps/Grayjay.Desktop/Grayjay.Desktop-linux-x64.zip"
+      }
+    },
     "hexecute": {
       "inputs": {
         "nixpkgs": [
@@ -326,6 +339,7 @@
     "root": {
       "inputs": {
         "firefox-addons": "firefox-addons",
+        "grayjay-src": "grayjay-src",
         "hexecute": "hexecute",
         "home-manager": "home-manager",
         "hyprlock": "hyprlock",

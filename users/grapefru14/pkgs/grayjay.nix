@@ -1,12 +1,10 @@
-{ lib, stdenv, fetchzip, steam-run, nss, nspr }:
+{ lib, stdenv, steam-run, nss, nspr, src }:
 
 stdenv.mkDerivation {
-  name = "grayjay";
+  pname = "grayjay";
+  version = "unstable-${builtins.substring 0 8 (toString src.lastModifiedDate)}";
 
-  src = fetchzip {
-    url = "https://updater.grayjay.app/Apps/Grayjay.Desktop/Grayjay.Desktop-linux-x64.zip";
-    hash = "sha256-C9Vscjgjfq//z4bOS/rjPAIyFJvFz6WzKp0mycFFbc8=";
-  };
+  inherit src;
 
   dontBuild = true;
   dontStrip = true;
