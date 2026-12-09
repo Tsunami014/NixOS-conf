@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 import time
 import urllib.parse
 import urllib.request
@@ -93,7 +94,7 @@ def write(data):
         f.write(json.dumps(data, ensure_ascii=False))
 
 
-def main():
+def main(loop=True):
     loc = None
     while True:
         try:
@@ -107,10 +108,14 @@ def main():
                 "icon": FAIL_ICON,
                 "updated": time.strftime("%H:%M"),
             })
+            if not loop:
+                return
             time.sleep(FAIL_INTERVAL)
             continue
+        if not loop:
+            return
         time.sleep(INTERVAL)
 
 
 if __name__ == "__main__":
-    main()
+    main('-once' not in sys.argv)
