@@ -5,6 +5,7 @@
 #
 # name      Name of the theme
 # layout    The quickshell bar layout to use (string)
+# animation The filename (no suffix) of the animation file to load from templates/nirianims
 # button    Colour of the button - grey, red, orange, yellow, green, cyan, blue, or purple
 # background A list of colours (or hex values, or br_colour for bright) for the background/list
 # lighten   Amount to lighten lighter things by. Also sets how much brighter the bright ANSI colours are.
@@ -26,6 +27,7 @@
 #   e.g. tertiary = { chroma = 0.9 }
 
 [[palette]]
-name   = "Example"
+name = "Example"
+animation = "dissolve-fade"
 button = "grey"
 background = ["#b58ae6", "blue", "br_green"]

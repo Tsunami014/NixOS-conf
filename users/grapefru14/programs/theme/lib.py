@@ -102,6 +102,7 @@ class Palette(NamedTuple):
     overrides: dict  # group -> {Style field: value}, applied on top of the knob-derived styles
     background: tuple = DEFAULT_BACKGROUND  # Roles (any of PALETTE_KEYS, or literal #rrggbb) making up the OBS background gradient, in order
     layout: str = "" # Bar layout folder name
+    animation: str = "" # Niri animation file to use
 
 
 def palette_styles(pal):
@@ -235,7 +236,7 @@ def parse_palettes(path):
     pals = []
     for d in data:
         name = d.get("name", "?")
-        extra = set(d) - {"name", "button", "lighten", "background", "layout", *KNOBS, *GROUPS}
+        extra = set(d) - {"name", "button", "lighten", "background", "layout", "animation", *KNOBS, *GROUPS}
         if extra:
             raise ValueError(f"{name}: unknown key(s) {', '.join(sorted(extra))}")
         button = d.get("button", "grey")
@@ -256,7 +257,7 @@ def parse_palettes(path):
                 overrides[g] = {f: _number(name, f"{g}.{f}", v) for f, v in d[g].items()}
         pals.append(Palette(name, button, _number(name, "lighten", d.get("lighten", 1.2)),
                             {key: _number(name, key, d.get(key, default)) for key, default in KNOBS.items()},
-                            overrides, tuple(background), d.get("layout")))
+                            overrides, tuple(background), d.get("layout"), d.get("animation")))
     return {i: p for i, p in enumerate(pals, 1)}
 
 

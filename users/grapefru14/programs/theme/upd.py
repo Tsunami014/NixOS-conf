@@ -43,10 +43,19 @@ def main():
             {"variant": n, "count": len(palettes), "name": meta.name,
              "layout": meta.layout, "button": pal[meta.button], "background": bg, "lighten": meta.lighten,
              **{k: pal[k] for k in PALETTE_KEYS}}, indent=2))
+
+        # Templates
         for name in TEMPLATES:
             with open(os.path.join(TEMPLATES_DIR, name)) as f:
-                text = f.read()
-            write_atomic(os.path.join(out, name), render(text, colours))
+                write_atomic(os.path.join(out, name), render(f.read(), colours))
+        # Niri animation template
+        if not meta.animation:
+            write_atomic(os.path.join(out, "nirianim.kdl"), "")
+        else:
+            with open(os.path.join(TEMPLATES_DIR, "nirianims", meta.animation+".kdl")) as f:
+                write_atomic(os.path.join(out, "nirianim.kdl"), f.read())
+
+
     write_atomic(os.path.join(STATE_DIR, "palettes.json"), json.dumps({"palettes": index}, indent=2))
     print(f"wallpaper hue {hue:.0f} deg, vividness {vivid:.3f}")
     if '--no-daemon-pub' not in sys.argv:
