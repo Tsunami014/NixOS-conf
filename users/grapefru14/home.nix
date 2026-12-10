@@ -57,6 +57,7 @@
     (pkgs.callPackage ./pkgs/btop.nix {})
     (pkgs.callPackage ./pkgs/grayjay.nix { src = inputs.grayjay-src; })
     (pkgs.callPackage ./pkgs/slick.nix {
+      slack = unstable-pkgs.slack;
       slick = inputs.slick.packages.${stdenv.hostPlatform.system}.slick;
     })
     # Apps I'm version-conscious for

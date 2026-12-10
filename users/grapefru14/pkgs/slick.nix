@@ -4,6 +4,7 @@ let
   fhs = buildFHSEnv {
     name = "slick";
     targetPkgs = _: [ slack ];
+    extraBwrapArgs = [ "--ro-bind ${slack}/lib/slack /usr/lib/slack" ];
     runScript = lib.getExe' slick "slick";
   };
 
