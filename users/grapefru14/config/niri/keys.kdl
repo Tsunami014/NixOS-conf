@@ -42,6 +42,8 @@ binds {
     Mod+V repeat=false hotkey-overlay-title="Clipboard history" { spawn "cliphist-fuzzel-img"; }
     Mod+Shift+P repeat=false hotkey-overlay-title="Colour picker" { spawn "wl-color-picker"; }
 
+    Mod+A repeat=false hotkey-overlay-title="Pictures slideshow" { spawn-sh "imv ~/Pictures/"; }
+
 
     // Misc stuff
     Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }

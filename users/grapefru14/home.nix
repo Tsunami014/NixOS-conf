@@ -168,7 +168,7 @@ wallppr rand
     '')
     (pkgs.writeShellScriptBin "chromium" ''nom-shell -p chromium --run "chromium ''${*@Q}"'')
     (pkgs.writeShellScriptBin "baobab" ''nom-shell -p baobab --run "baobab ''${*@Q}"'')
-    (pkgs.writeShellScriptBin "protonvpn" ''nom-shell -p protonvpn-gui --run "protonvpn-app ''${*@Q}"'')
+    (pkgs.writeShellScriptBin "protonvpn" ''nom-shell -p proton-vpn --run "protonvpn-app ''${*@Q}"'')
   ];
 
   # Notification daemon

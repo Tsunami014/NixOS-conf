@@ -5,6 +5,7 @@ steps: 8
 permissions:
   - { action: "*", resource: "*", effect: deny }
   - { action: "read", resource: "*", effect: allow }
+  - { action: "external_directory", resource: "*", effect: "ask" }
   - { action: "glob", resource: "*", effect: allow }
   - { action: "websearch", resource: "*", effect: allow }
   - { action: "read", resource: "*.env", effect: deny }
