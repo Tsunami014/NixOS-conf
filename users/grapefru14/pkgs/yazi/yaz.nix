@@ -64,8 +64,12 @@ in {
         video = [
           { run = ", kdePackages.kdenlive -- kdenlive %s"; desc = "Open in kdenlive"; orphan = true; }
         ];
+        dir = [
+          { run = "cd %s; bash"; desc = "Open in bash"; block = true; }
+        ];
       };
       open.prepend_rules = [
+        { mime = "folder/*"; use = [ "dir" "edit" ]; }
         { mime = "image/*"; use = [ "open" "image" "reveal" ]; }
         { mime = "video/*"; use = [ "play" "video" "reveal" ]; }
       ];
