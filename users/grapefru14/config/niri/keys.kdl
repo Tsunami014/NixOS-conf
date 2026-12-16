@@ -1,14 +1,14 @@
 // run `niri msg action` to see avaliable commands
 environment {
     TermSpawn "alacritty -e"
-    EXECUTE "hexecute"
+    EXECUTE "kando --trigger apps"
 }
 binds {
     XF86PowerOff { spawn "wlogout"; }
 
     // Apps / User stuff
-    Mod+MouseMiddle repeat=false hotkey-overlay-title="Hexecute" { spawn-sh "$EXECUTE"; }
-    Mod+Ctrl+MouseMiddle repeat=false hotkey-overlay-title="Apps menu" { spawn "kando" "--trigger" "apps"; }
+    Mod+MouseMiddle repeat=false hotkey-overlay-title="Hexecute" { spawn "hexecute"; }
+    Mod+Ctrl+MouseMiddle repeat=false hotkey-overlay-title="Apps menu" { spawn-sh "$EXECUTE"; }
     Mod+KP_Enter repeat=false { spawn "kando" "--trigger" "apps"; }
     Mod+Ctrl+P repeat=false hotkey-overlay-title="Pointer" { spawn-sh "HOME='/tmp';hexecute"; }
 

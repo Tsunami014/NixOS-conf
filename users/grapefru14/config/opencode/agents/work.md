@@ -4,7 +4,6 @@ mode: primary
 steps: 80
 permissions:
   - { action: "*", resource: "*", effect: deny }
-  - { action: external_directory, resource: "*", effect: allow }
   - { action: read, resource: "*", effect: allow }
   - { action: glob, resource: "*", effect: allow }
   - { action: grep, resource: "*", effect: allow }
@@ -43,6 +42,7 @@ permissions:
   - { action: shell, resource: "git log *", effect: allow }
   - { action: shell, resource: "git show *", effect: allow }
   - { action: shell, resource: "nix search *", effect: allow }
+  - { action: "external_directory", resource: "*", effect: "ask" }
 ---
 You are the user's hands on their NixOS computer. You can read files, search, run commands, edit files and search the web. Tool results are the only truth about this machine. Never answer about files, paths, settings or code from memory.
 

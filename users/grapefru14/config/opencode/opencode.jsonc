@@ -4,7 +4,12 @@
   "experimental": { "todo": true },
   "compaction": { "auto": true, "background": false, "keep": { "tokens": 8000 } },
   "providers": {
-    "ollama": { "settings": { "headerTimeout": false, "chunkTimeout": false } }
+    "ollama": { "settings": { "headerTimeout": false, "chunkTimeout": false } },
+    "custom": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Custom models",
+      "options": { "baseURL": "http://localhost:8043/v1" }
+    }
   },
   "policies": [
     { "action": "provider.use", "resource": "opencode", "effect": "deny" },

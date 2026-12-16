@@ -3,5 +3,8 @@
   "theme": {
     "name": "catppuccin-frappe"
   },
+  "keybinds": {
+    "leader": "ctrl+space"
+  },
   "plugins": ["-opencode.notifications"]
 }
