@@ -69,6 +69,16 @@ run  = 'shell --block -- tar -czf "$(basename %h).tar.gz" "$(basename %h)"'
 desc = "Tar hovered item"
 
 [[mgr.prepend_keymap]]
+on   = [ "c", "Z", "Z" ]
+run  = 'shell --block -- zip -r "$(basename %h).zip" "$(basename %h)" -x "*/.*"'
+desc = "Zip hovered item (no hidden)"
+
+[[mgr.prepend_keymap]]
+on   = [ "c", "Z", "T" ]
+run  = 'shell --block -- tar -czf "$(basename %h).tar.gz" --exclude=".*" "$(basename %h)"'
+desc = "Tar hovered item (no hidden)"
+
+[[mgr.prepend_keymap]]
 on = [ "b", "d" ]
 run = "plugin bookmarks delete"
 desc = "Delete a bookmark"
@@ -89,12 +99,22 @@ run = "plugin bookmarks jump"
 desc = "Jump to a bookmark"
 
 [[mgr.prepend_keymap]]
+on = [ "t" ]
+run = "tab_create --current"
+desc = "Create a new tab in CWD"
+
+[[mgr.prepend_keymap]]
+on = [ "R" ]
+run = "tab_rename --interactive"
+desc = "Rename current tab"
+
+[[mgr.prepend_keymap]]
 on = [ "T" ]
 run = "plugin omni-trash"
 desc = "Open Omni Trash"
 
 [[mgr.prepend_keymap]]
-on = [ "R" ]
+on = [ "M" ]
 run = "plugin toggle-pane max-preview"
 desc = "Maximize or restore the preview pane"
 
