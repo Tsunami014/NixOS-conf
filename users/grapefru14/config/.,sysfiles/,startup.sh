@@ -6,7 +6,7 @@ quickshell -c bar -n &
 sleep 0.5
 
 weather-daemon &
-theme-daemon &
+theme-daemon serve &
 
 awww-daemon &
 mako &
