@@ -29,7 +29,7 @@ binds {
     Mod+H repeat=false hotkey-overlay-title="Btop" { spawn-sh "$TermSpawn btop"; }
     Mod+J repeat=false hotkey-overlay-title="Japanese" { spawn-sh "$TermSpawn jap"; }
     Mod+S repeat=false hotkey-overlay-title="Slick" { spawn "slick"; }
-    Mod+Shift+S repeat=false hotkey-overlay-title="SSH" { spawn-sh "$TermSpawn ssh tsunami@192.168.1.129"; }
+    Mod+Shift+S repeat=false hotkey-overlay-title="SSH" { spawn-sh "$TermSpawn ssh tsunam@192.168.1.109"; }
 
     Mod+W repeat=false hotkey-overlay-title="Choose wallpaper" { spawn-sh "$TermSpawn wallppr"; }
 
