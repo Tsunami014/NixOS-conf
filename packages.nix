@@ -149,19 +149,22 @@ alias q=exit
 alias :q=exit
 
 mnt() {
-  [[ $PWD == /mnt* ]] && cd ~
-
-  mountpoint /mnt -q && sudo umount -R /mnt
-
   if [[ -z "$1" ]]; then
     echo "usage: mnt <device>"
     return 1
   fi
 
-  sudo mount "/dev/$1" /mnt \
-    -o uid="$(id -u)",gid="$(id -g)"
+  [[ $PWD == /mnt || $PWD == /mnt/* ]] && cd ~
+  if mountpoint -q /mnt; then
+    sudo umount -R /mnt || return
+  fi
 
-  cd /mnt
+  local opts=()
+  case "$(lsblk -dno FSTYPE "/dev/$1")" in
+    vfat|exfat|ntfs) opts=(-o "uid=$(id -u),gid=$(id -g)") ;;
+  esac
+
+  sudo mount "''${opts[@]}" "/dev/$1" /mnt && cd /mnt
 }
 umnt() {
   if ! mountpoint /mnt -q; then
