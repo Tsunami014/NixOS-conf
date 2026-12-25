@@ -6,9 +6,8 @@
   "providers": {
     "ollama": { "settings": { "headerTimeout": false, "chunkTimeout": false } },
     "custom": {
-      "npm": "@ai-sdk/openai-compatible",
       "name": "Custom models",
-      "options": { "baseURL": "http://localhost:8043/v1" }
+      "settings": { "baseURL": "http://localhost:8043/v1" }
     }
   },
   "policies": [
@@ -22,7 +21,11 @@
     "general": { "disabled": true },
     "explore": { "disabled": true },
     "title": {
-      "system": "Write a title of at most 6 words for this conversation. Output only the title."
+      "disabled": true
+      // "system": "Write a title of at most 6 words for this conversation. Output only the title."
     }
-  }
+  },
+  "plugins": [
+    "git+https://github.com/lavender010101/opencode-dynamic-custom-providers-v2.git"
+  ]
 }
