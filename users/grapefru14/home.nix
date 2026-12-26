@@ -53,7 +53,6 @@
     (pkgs.callPackage ./pkgs/wlanthy.nix {})
     (pkgs.callPackage ./pkgs/roland.nix {})
     (pkgs.callPackage ./pkgs/wvkbd.nix {})
-    (pkgs.callPackage ./pkgs/flameshot.nix {})
     (pkgs.callPackage ./pkgs/btop.nix {})
     (pkgs.callPackage ./pkgs/grayjay.nix { src = inputs.grayjay-src; })
     (pkgs.callPackage ./pkgs/slick.nix {
@@ -66,6 +65,7 @@
     master-pkgs.saleae-logic-2
     master-pkgs.pureref
     master-pkgs.opencode
+    master-pkgs.flameshot
 
     # Quickshell & quickshell projects
     inputs.qml-niri.packages.${stdenv.hostPlatform.system}.quickshell
