@@ -26,26 +26,24 @@ OS_ICON=$(__os_icon)
 
 PROMPT_DIRTRIM=3 # /a/b/c/d/e/f/g/ -> .../e/f/g/
 __prompt() (
-  symbols="ᚠᚢᚣᚤᚥᚦᚧᚨᚩᚫᚬᚭᚮᚯᚰᚱᚲᚳᚴᚵᚷᚸᚹᚺᚻᚼᚾᚿᛁᛂᛃᛄᛅᛆᛇᛈᛉᛊᛋᛌᛍᛎᛏᛐᛒᛓᛗᛘᛚᛛᛜᛝᛞᛟᛠᛡᛢᛣᛤᛥᛦᛨᛩᛪᛮᛯᛰᛳᛵᛶᛷ≈∿≋≀≣⌇☨♰✠⌀☾☽☼❉♧★☆✧✦✶✷✸✹⛧▵⋄⛋❤♥᛫᛬ː𖤐₸⟛þð∑ⴵ"
+  symbols="ᚠᚢᚣᚤᚥᚦᚧᚨᚩᚫᚬᚭᚮᚯᚰᚱᚲᚳᚴᚵᚷᚸᚹᚺᚻᚼᚾᚿᛁᛂᛃᛄᛅᛆᛇᛈᛉᛊᛋᛌᛍᛎᛏᛐᛒᛓᛗᛘᛚᛛᛜᛝᛞᛟᛠᛡᛢᛣᛤᛥᛦᛨᛩᛪᛮᛯᛰᛳᛵᛶᛷ≈∿≋≀≣⌇☨✠⌀☾☽☼❉♧★☆✧✦✶✷✸✹⛧▵⋄⛋❤♥᛫᛬ː𖤐₸⟛þð∑ⴵ"
   n=${#symbols}
   c() { printf '\001\e[%sm\002' "$1"; } # Colour
   g() { printf ' \001\e[1D%s\002' "$1"; } # Glyph
   p() { local s=$1; printf '%s' "${s@P}"; } # Prompt escapes
 
   c '31';     g ''
-  c '30;41';  g "$OS_ICON"
+  c '30;41';  g "$OS_ICON"; printf ' '
+  if [[ $SSH_CONNECTION ]]; then c '30'; p '\u '; fi
 
-  c '31;43';  g ''
-  c '30';     if [[ $SSH_CONNECTION ]]; then p ' \u '; else printf '  '; fi
-
+  c '31;43';   g ''
+  c '30;43';   printf ' %s%s ' "${symbols:$$ % n:1}" "${symbols:($$ / n + $$) % n:1}"
   c '33;42';   g ''
-  c '30;42';   printf ' %s%s ' "${symbols:$$ % n:1}" "${symbols:($$ / n + $$) % n:1}"
-  c '32;46';   g ''
-  c '36;100';  g ''
+  c '32;100';  g ''
 
   branch=$(git branch --show-current 2>/dev/null)
   (( ${#branch} > 20 )) && branch="${branch:0:19}…"
-  [[ $branch ]] && { c '34'; printf ' %s %s %s' "$(g '')" "$branch" "$(g '')"; }
+  [[ $branch ]] && { c '36'; printf ' %s %s %s' "$(g '')" "$branch" "$(g '')"; }
 
   c '35';    p ' \w \$ '
   c '0;90';  g ''
