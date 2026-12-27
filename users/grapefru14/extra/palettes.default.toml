@@ -4,6 +4,7 @@
 # Copy it to palettes.toml and edit. Palettes cycle in file order, the first is what right-click resets to.
 #
 # name      Name of the theme
+# shortName The shortened name of the theme
 # layout    The quickshell bar layout to use (string)
 # animation The filename (no suffix) of the animation file to load from templates/nirianims
 # button    Colour of the button - grey, red, orange, yellow, green, cyan, blue, or purple
@@ -28,6 +29,7 @@
 
 [[palette]]
 name = "Example"
+shortName = "e"
 animation = "dissolve-fade"
 button = "grey"
 background = ["#b58ae6", "blue", "br_green"]

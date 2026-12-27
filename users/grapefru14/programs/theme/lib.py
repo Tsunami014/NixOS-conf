@@ -96,6 +96,7 @@ KNOBS = {
 
 class Palette(NamedTuple):
     name: str
+    shortName: str
     button: str      # Role the theme button is coloured with: "grey" or one of HUES
     lighten: float   # Theme.lighten, also sets the bright ANSI lightness
     knobs: dict      # KNOBS name -> value (all present)
@@ -236,7 +237,8 @@ def parse_palettes(path):
     pals = []
     for d in data:
         name = d.get("name", "?")
-        extra = set(d) - {"name", "button", "lighten", "background", "layout", "animation", *KNOBS, *GROUPS}
+        shortName = d.get("shortName", name[0] if name else "")
+        extra = set(d) - {"name", "shortName", "button", "lighten", "background", "layout", "animation", *KNOBS, *GROUPS}
         if extra:
             raise ValueError(f"{name}: unknown key(s) {', '.join(sorted(extra))}")
         button = d.get("button", "grey")
@@ -255,7 +257,7 @@ def parse_palettes(path):
                 if bad:
                     raise ValueError(f"{name}: unknown key(s) in {g}: {', '.join(sorted(bad))}")
                 overrides[g] = {f: _number(name, f"{g}.{f}", v) for f, v in d[g].items()}
-        pals.append(Palette(name, button, _number(name, "lighten", d.get("lighten", 1.2)),
+        pals.append(Palette(name, shortName, button, _number(name, "lighten", d.get("lighten", 1.2)),
                             {key: _number(name, key, d.get(key, default)) for key, default in KNOBS.items()},
                             overrides, tuple(background), d.get("layout"), d.get("animation")))
     return {i: p for i, p in enumerate(pals, 1)}

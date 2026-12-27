@@ -40,7 +40,7 @@ def main():
         out = os.path.join(STATE_DIR, f"v{n}")
         os.makedirs(out, exist_ok=True)
         write_atomic(os.path.join(out, "palette.json"), json.dumps(
-            {"variant": n, "count": len(palettes), "name": meta.name,
+            {"variant": n, "count": len(palettes), "name": meta.name, "shortName": meta.shortName,
              "layout": meta.layout, "button": pal[meta.button], "background": bg, "lighten": meta.lighten,
              **{k: pal[k] for k in PALETTE_KEYS}}, indent=2))
 
