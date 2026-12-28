@@ -45,23 +45,23 @@ in {
     nix-output-monitor
     (pkgs.writeShellApplication {
       name = "+";
-      text = ''nom-shell -p "$@"'';
+      text = ''exec nom shell "''${@/#/nixpkgs#}"'';
     })
     (pkgs.writeShellApplication {
       name = "=";
-      text = ''nom-shell -p "$1" --run "$*"'';
+      text = ''exec nom shell "nixpkgs#$1" -c "$@"'';
     })
     (pkgs.writeShellApplication {
       name = ",";
       text = ''
         packages=()
         while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do
-          packages+=("$1")
+          packages+=("nixpkgs#$1")
           shift
         done
         if [ "$#" -gt 0 ]; then shift; fi # drop the "--"
 
-        nom-shell -p "''${packages[@]}" --run "$(printf '%q ' "$@")"
+        exec nom shell "''${packages[@]}" -c "$@"
       '';
     })
 
@@ -137,7 +137,7 @@ nvim "$USER".md -c 'exe "Neotree"|wincmd w'
     # Lazily loaded
     (pkgs.writeShellApplication {
       name = "fetch";
-      text = ''nom-shell -p hyfetch -p fastfetch --run "hyfetch ''${*@Q}"'';
+      text = ''exec nom shell nixpkgs#hyfetch nixpkgs#fastfetch -c hyfetch "$@"'';
     })
   ];
 

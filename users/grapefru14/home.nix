@@ -31,6 +31,11 @@
     zip
     libnotify
 
+    # To not get confused, the system python has a different name
+    (pkgs.writeShellScriptBin "py" ''
+      ${pkgs.python313.withPackages (ps: with ps; [ pyperclip numpy requests ])}/bin/python3 "$@"
+    '')
+
     # Background apps
     wakatime-cli
 
@@ -163,12 +168,9 @@ wallppr rand
 '';
     })
     # Lazily loaded programs
-    (pkgs.writeShellScriptBin "py" ''
-      ${pkgs.python313.withPackages (ps: with ps; [ pyperclip numpy requests ])}/bin/python3 "$@"
-    '')
-    (pkgs.writeShellScriptBin "chromium" ''nom-shell -p chromium --run "chromium ''${*@Q}"'')
-    (pkgs.writeShellScriptBin "baobab" ''nom-shell -p baobab --run "baobab ''${*@Q}"'')
-    (pkgs.writeShellScriptBin "protonvpn" ''nom-shell -p proton-vpn --run "protonvpn-app ''${*@Q}"'')
+    (pkgs.writeShellScriptBin "chromium" ''exec nom shell nixpkgs#chromium -c chromium "$@"'')
+    (pkgs.writeShellScriptBin "baobab" ''exec nom shell nixpkgs#baobab -c baobab "$@"'')
+    (pkgs.writeShellScriptBin "protonvpn" ''exec nom shell nixpkgs#proton-vpn -c protonvpn-app "$@"'')
   ];
 
   # Notification daemon

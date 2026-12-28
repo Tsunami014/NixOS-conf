@@ -36,7 +36,7 @@ for arg in "$@"; do
     --help | -help | -h) echo "$HELP"; exit 0 ;;
     --from-all) fromAll=true ;; # Internal: called by upd-all (quieter output)
     -ol|--offline) offline=true; args+=("--offline") ;;
-    -up|--upgrade) upgrade=true; args+=("--upgrade") ;;
+    -up|--upgrade) upgrade=true ;;
     -pl|--plain) plain=true ;;
     *) echo "Unknown option '$arg'!"; echo "$HELP"; exit 1 ;;
   esac
@@ -44,13 +44,20 @@ done
 sudo -v
 
 build_system() {
-  local offline_args=()
-  if $offline; then offline_args=(--offline); fi
   if $plain || ! command -v nom > /dev/null 2>&1; then
-    return 0 # nixos-rebuild will build it itself
+    sudo nixos-rebuild switch "${args[@]}"
+    return
   fi
-  nom build --no-link "${offline_args[@]}" \
-    "$mainFold#nixosConfigurations.$(hostname).config.system.build.toplevel"
+
+  local tmp out
+  tmp=$(mktemp -d) || return
+  nom build --out-link "$tmp/system" "${args[@]}" \
+    "$mainFold#nixosConfigurations.$(hostname).config.system.build.toplevel" || return
+  out=$(readlink -f "$tmp/system")
+
+  sudo nix-env -p /nix/var/nix/profiles/system --set "$out" &&
+    sudo "$out/bin/switch-to-configuration" switch || return
+  rm -rf "$tmp"
 }
 
 $fromAll || banner "Update system"
@@ -71,8 +78,7 @@ else
   step "Rebuilding system"
 fi
 
-must "Building system" build_system
-must "Switching to new system" sudo nixos-rebuild switch "${args[@]}"
+must "Building and switching" build_system
 
 if ! $fromAll; then summary; fi
 printf '\n'; good "Updated system!"
