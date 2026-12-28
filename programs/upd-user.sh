@@ -80,7 +80,7 @@ if $offline; then
   nmcli radio wifi off
 fi
 
-nh_args=()
+nh_args=(--print-build-logs)
 if $offline; then nh_args+=(--offline); fi
 if $plain; then nh_args+=(--no-rom); fi
 must "Rebuilding home" nh home switch "$userFold" "${nh_args[@]}"

@@ -114,7 +114,6 @@ nvim "$USER".md -c 'exe "Neotree"|wincmd w'
     (mkUpd "upd-user")
     (mkUpd "upd-system")
     (mkUpd "upd-all")
-    (mkUpd "upd-generations")
     (mkUpd "upd-garbage")
     (pkgs.writeShellApplication {
       name = "upd-sync";
@@ -213,10 +212,6 @@ _upd_complete() {
             fi
             opts="-h --help -k --keep $("$cmd" --map | cut -d= -f1)"
             ;;
-        upd-generations)
-            # No --map of its own; it accepts upd-system's flags
-            opts="-h --help old -usr -root $(upd-system --map | cut -d= -f1)"
-            ;;
         *)
             opts="-h --help $("$cmd" --map | cut -d= -f1)"
             ;;
@@ -225,7 +220,7 @@ _upd_complete() {
     mapfile -t COMPREPLY < <(compgen -W "$opts" -- "$cur")
 }
 
-complete -F _upd_complete dirinit upd-all upd-system upd-user upd-garbage upd-generations
+complete -F _upd_complete dirinit upd-all upd-system upd-user upd-garbage
   '';
   };
 

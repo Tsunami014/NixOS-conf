@@ -54,7 +54,7 @@ if $upgrade; then
   must "Upgrading flake inputs" nix flake update --flake "$mainFold"
 fi
 
-nh_args=()
+nh_args=(--print-build-logs)
 if $offline; then nh_args+=(--offline); fi
 if $plain; then nh_args+=(--no-rom); fi
 must "Building and switching" nh os switch "$mainFold" "${nh_args[@]}"

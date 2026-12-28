@@ -40,7 +40,7 @@ die()  { err "$*"; exit 1; }
 # y/n prompt; returns 0 on "y"
 confirm() {
   local resp=""
-  read -r -n 1 -p "$1 [y/n] " resp || true
+  read -r -n 1 -p "${1:+$1 }[y/n] " resp || true
   echo
   [ "$resp" = "y" ]
 }
