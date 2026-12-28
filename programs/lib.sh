@@ -1,4 +1,5 @@
 # Prepended to every upd-* script
+export GIT_TERMINAL_PROMPT=0 # So that git prompts error instead of hang
 
 if [ -t 1 ] && [ -z "${NO_COLOR-}" ]; then
   C_RESET=$'\e[0m'; C_BOLD=$'\e[1m'; C_DIM=$'\e[2m'
