@@ -6,7 +6,7 @@ FLAGS=$(cat << EOF
   -t or --trash - ONLY clean local cache files, not nixos cache
   -s - clean system garbage only
   -a - clean both system and user garbage
-  -k Nd or --keep Nd - keep generations newer than N days (default 7d), or 'all' to delete every old generation
+  -k N|Nd|all or --keep N|Nd|all - keep the newest N generations, or those from the last N days (default 7d); 'all' deletes every old one
 EOF
 );if [ "${1-}" = "--flags" ]; then
     upd-all --flags; echo "$FLAGS"; exit 0
@@ -40,7 +40,15 @@ fi
 updargs=()
 upd="u"
 onlytrash=false
-keep="7d"
+keep_num=""
+keep_since=""
+add_keep() {
+    if [[ $1 =~ ^[1-9][0-9]*$ ]]; then keep_num=$1
+    elif [[ $1 =~ ^[1-9][0-9]*d$ ]]; then keep_since=$1
+    elif [ "$1" = all ]; then keep_num=1; keep_since=0h
+    else echo "Invalid --keep value '$1' (use e.g. 3, 7d, or 'all')!"; exit 1
+    fi
+}
 while [ $# -gt 0 ]; do
   arg=$1; shift
   case "$arg" in
@@ -57,9 +65,9 @@ while [ $# -gt 0 ]; do
         if [ $# -eq 0 ]; then
             echo "$arg needs a value!"; exit 1
         fi
-        keep=$1; shift
+        add_keep "$1"; shift
     ;;
-    -k=* | --keep=*) keep="${arg#*=}" ;;
+    -k=* | --keep=*) add_keep "${arg#*=}" ;;
 
     *)
         if [[ ${flag_map["$arg"]+_} ]]; then
@@ -71,9 +79,13 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-if ! [[ "$keep" =~ ^([1-9][0-9]*d|all)$ ]]; then
-    echo "Invalid --keep value '$keep' (use e.g. 7d, or 'all')!"
-    exit 1
+if [ -z "$keep_num$keep_since" ]; then keep_since=7d; fi
+keep_num=${keep_num:-1}
+keep_since=${keep_since:-0h}
+
+keeptxt="the newest $keep_num generation(s)"
+if [ "$keep_since" != 0h ]; then
+    keeptxt+=" and any from the last ${keep_since%d} days"
 fi
 
 nixkeep=$keep
@@ -102,24 +114,6 @@ if ! confirm "Are you sure you want to collect $trashtxt for $scope?$suff"; then
     exit 1
 fi
 
-expire_user_profiles() {
-    local keep=$1 base p
-    for base in "${XDG_STATE_HOME:-$HOME/.local/state}/nix/profiles" "/nix/var/nix/profiles/per-user/$USER"; do
-        for p in profile home-manager; do
-            if [ -e "$base/$p" ]; then
-                nix-env --profile "$base/$p" --delete-generations "$keep"
-            fi
-        done
-    done
-}
-
-expire_user_as() { # $1 = user name
-    {
-        declare -f expire_user_profiles
-        echo "expire_user_profiles $nixkeep"
-    } | sudo -iu "$1" bash
-}
-
 clean_trash() { # $1 = home dir
     local dir
     for dir in "$1/.local/share/Trash" "$1/.cache"; do
@@ -137,33 +131,16 @@ done
 
 free_before=$(df --output=avail -B1 /nix/store | tail -n 1 | tr -d ' ')
 
-# Expire generations everywhere
 if ! $onlytrash; then
-    if [ "$upd" = "a" ] || [ "$upd" = "s" ]; then
-        step "Expiring system generations"
-        sudo nix-env -p /nix/var/nix/profiles/system --delete-generations "$nixkeep"
-        step_done
-    fi
-    if [ "$upd" = "a" ]; then
-        for name in "${usernames[@]}"; do
-            step "Expiring $name's generations"
-            expire_user_as "$name"
-            step_done
-        done
-    elif [ "$upd" = "u" ]; then
-        step "Expiring $USER's generations"
-        expire_user_profiles "$nixkeep"
-        step_done
-    fi
+    since=$keep
+    if [ "$keep" = all ]; then since=0h; fi
+    clean_args=(--keep "$keep_num" --keep-since "$keep_since" --no-gcroots)
 
-    # Collect garbage after everything is expired
-    step "Collecting the nix store"
-    if [ "$upd" = "u" ]; then
-        nix-collect-garbage
-    else
-        sudo nix-collect-garbage
-    fi
-    step_done
+    case "$upd" in
+        u) must "Cleaning user" nh clean user "${clean_args[@]}" ;;
+        s) must "Cleaning system" sudo nh clean profile /nix/var/nix/profiles/system "${clean_args[@]}" ;;
+        a) must "Cleaning everything" nh clean all "${clean_args[@]}" ;;
+    esac
 fi
 
 # Trash and caches

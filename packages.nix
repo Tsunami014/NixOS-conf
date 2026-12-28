@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, unstable-pkgs, ... }:
 let
   updLib = builtins.readFile ./programs/lib.sh;
   mkUpd = name: pkgs.writeShellApplication {
@@ -42,14 +42,14 @@ in {
     sioyek
 
     # Various custom commands
-    nix-output-monitor
+    unstable-pkgs.rom
     (pkgs.writeShellApplication {
       name = "+";
-      text = ''exec nom shell "''${@/#/nixpkgs#}"'';
+      text = ''exec rom shell "''${@/#/nixpkgs#}"'';
     })
     (pkgs.writeShellApplication {
       name = "=";
-      text = ''exec nom shell "nixpkgs#$1" -c "$@"'';
+      text = ''exec rom shell "nixpkgs#$1" -- -c "$@"'';
     })
     (pkgs.writeShellApplication {
       name = ",";
@@ -61,7 +61,7 @@ in {
         done
         if [ "$#" -gt 0 ]; then shift; fi # drop the "--"
 
-        exec nom shell "''${packages[@]}" -c "$@"
+        exec rom shell "''${packages[@]}" -- -c "$@"
       '';
     })
 
@@ -137,7 +137,7 @@ nvim "$USER".md -c 'exe "Neotree"|wincmd w'
     # Lazily loaded
     (pkgs.writeShellApplication {
       name = "fetch";
-      text = ''exec nom shell nixpkgs#hyfetch nixpkgs#fastfetch -c hyfetch "$@"'';
+      text = ''exec rom shell nixpkgs#hyfetch nixpkgs#fastfetch -- -c hyfetch "$@"'';
     })
   ];
 
@@ -147,6 +147,7 @@ nvim "$USER".md -c 'exe "Neotree"|wincmd w'
     interactiveShellInit = ''
 alias q=exit
 alias :q=exit
+alias '?'='nh search'
 
 mnt() {
   if [[ -z "$1" ]]; then
@@ -207,7 +208,7 @@ _upd_complete() {
         upd-garbage)
             # -k / --keep takes a value
             if [[ $prev == -k || $prev == --keep ]]; then
-                mapfile -t COMPREPLY < <(compgen -W "7d 14d 30d all" -- "$cur")
+                mapfile -t COMPREPLY < <(compgen -W "3 5 7d 14d 30d all" -- "$cur")
                 return
             fi
             opts="-h --help -k --keep $("$cmd" --map | cut -d= -f1)"

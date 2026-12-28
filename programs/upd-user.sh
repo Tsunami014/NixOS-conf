@@ -47,18 +47,6 @@ if [ ! -d "$HOME" ]; then
     exit 1
 fi
 
-hm_switch() {
-  local out offline_args=()
-  if $offline; then offline_args=(--offline); fi
-  if $plain || ! command -v nom > /dev/null 2>&1; then
-    home-manager switch --flake "$userFold"
-    return
-  fi
-  out=$(nom build --no-link --print-out-paths "${offline_args[@]}" \
-    "$userFold#homeConfigurations.$USER.activationPackage") || return $?
-  "$out/activate"
-}
-
 check_git() {
   local gitout
   if ! gitout=$(git -C "$mainFold" rev-parse --git-dir 2>&1 > /dev/null); then
@@ -91,7 +79,12 @@ if $offline; then
   trap 'nmcli radio wifi on' EXIT
   nmcli radio wifi off
 fi
-must "Rebuilding home" hm_switch
+
+nh_args=()
+if $offline; then nh_args+=(--offline); fi
+if $plain; then nh_args+=(--no-rom); fi
+must "Rebuilding home" nh home switch "$userFold" "${nh_args[@]}"
+
 if $offline; then
   nmcli radio wifi on
 fi

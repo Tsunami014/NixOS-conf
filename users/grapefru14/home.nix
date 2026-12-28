@@ -168,9 +168,9 @@ wallppr rand
 '';
     })
     # Lazily loaded programs
-    (pkgs.writeShellScriptBin "chromium" ''exec nom shell nixpkgs#chromium -c chromium "$@"'')
-    (pkgs.writeShellScriptBin "baobab" ''exec nom shell nixpkgs#baobab -c baobab "$@"'')
-    (pkgs.writeShellScriptBin "protonvpn" ''exec nom shell nixpkgs#proton-vpn -c protonvpn-app "$@"'')
+    (pkgs.writeShellScriptBin "chromium" ''exec rom shell nixpkgs#chromium -- -c chromium "$@"'')
+    (pkgs.writeShellScriptBin "baobab" ''exec rom shell nixpkgs#baobab -- -c baobab "$@"'')
+    (pkgs.writeShellScriptBin "protonvpn" ''exec rom shell nixpkgs#proton-vpn -- -c protonvpn-app "$@"'')
   ];
 
   # Notification daemon

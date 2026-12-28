@@ -225,6 +225,12 @@ in {
   #   enableSSHSupport = true;
   # };
 
+  # Some commands for searching, better outputs, etc.
+  programs.nh = {
+    enable = true;
+    package = unstable-pkgs.nh;
+  };
+
   # The release this system was first built from (allows backwards compatability for databases and such)
   # You do not need to change this value, and it's recommended to leave it alone.
   # Before changing this value read the documentation for this option

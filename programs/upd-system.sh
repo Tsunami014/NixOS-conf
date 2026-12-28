@@ -26,7 +26,6 @@ HELP="Update system
 Optional flags:
 $FLAGS"
 
-args=()
 upgrade=false
 offline=false
 plain=false
@@ -35,30 +34,13 @@ for arg in "$@"; do
   case "$arg" in
     --help | -help | -h) echo "$HELP"; exit 0 ;;
     --from-all) fromAll=true ;; # Internal: called by upd-all (quieter output)
-    -ol|--offline) offline=true; args+=("--offline") ;;
+    -ol|--offline) offline=true ;;
     -up|--upgrade) upgrade=true ;;
     -pl|--plain) plain=true ;;
     *) echo "Unknown option '$arg'!"; echo "$HELP"; exit 1 ;;
   esac
 done
 sudo -v
-
-build_system() {
-  if $plain || ! command -v nom > /dev/null 2>&1; then
-    sudo nixos-rebuild switch "${args[@]}"
-    return
-  fi
-
-  local tmp out
-  tmp=$(mktemp -d) || return
-  nom build --out-link "$tmp/system" "${args[@]}" \
-    "$mainFold#nixosConfigurations.$(hostname).config.system.build.toplevel" || return
-  out=$(readlink -f "$tmp/system")
-
-  sudo nix-env -p /nix/var/nix/profiles/system --set "$out" &&
-    sudo "$out/bin/switch-to-configuration" switch || return
-  rm -rf "$tmp"
-}
 
 $fromAll || banner "Update system"
 
@@ -72,13 +54,10 @@ if $upgrade; then
   must "Upgrading flake inputs" nix flake update --flake "$mainFold"
 fi
 
-if $offline; then
-  step "Rebuilding system (offline)"
-else
-  step "Rebuilding system"
-fi
-
-must "Building and switching" build_system
+nh_args=()
+if $offline; then nh_args+=(--offline); fi
+if $plain; then nh_args+=(--no-rom); fi
+must "Building and switching" nh os switch "$mainFold" "${nh_args[@]}"
 
 if ! $fromAll; then summary; fi
 printf '\n'; good "Updated system!"

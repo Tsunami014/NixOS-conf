@@ -58,7 +58,7 @@ sudo -v
 banner "Update everything"
 
 if ! $usersOnly; then
-    must "System" sudo upd-system --from-all "${updargs[@]}"
+    must "System" upd-system --from-all "${updargs[@]}"
 fi
 
 for folder in "$mainFold"/users/*; do
