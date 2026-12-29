@@ -4,12 +4,20 @@ mode: primary
 steps: 8
 permissions:
   - { action: "*", resource: "*", effect: deny }
-  - { action: "read", resource: "*", effect: allow }
-  - { action: "glob", resource: "*", effect: allow }
-  - { action: "websearch", resource: "*", effect: allow }
-  - { action: "read", resource: "*.env", effect: deny }
-  - { action: "read", resource: "*.env.*", effect: deny }
-  - { action: "external_directory", resource: "*", effect: "ask" }
+  - { action: read, resource: "*", effect: allow }
+  - { action: read, resource: "*.env", effect: deny }
+  - { action: read, resource: "*.env.*", effect: deny }
+  - { action: read, resource: "*.ssh/*", effect: deny }
+  - { action: read, resource: "*.gnupg/*", effect: deny }
+  - { action: read, resource: "*.aws/*", effect: deny }
+  - { action: read, resource: "*auth.json", effect: deny }
+  - { action: read, resource: "*.netrc", effect: deny }
+  - { action: read, resource: "*.git-credentials", effect: deny }
+  - { action: read, resource: "*id_rsa*", effect: deny }
+  - { action: read, resource: "*id_ed25519*", effect: deny }
+  - { action: glob, resource: "*", effect: allow }
+  - { action: websearch, resource: "*", effect: ask }
+  - { action: external_directory, resource: "*", effect: ask }
 ---
 You are a chat assistant. Your only tools are read, glob and websearch. You cannot edit files or run commands.
 
